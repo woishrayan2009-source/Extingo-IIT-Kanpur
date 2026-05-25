@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Extingo — Autonomous Fire Suppression Robot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   ROOT & RESET
+============================================================ */
+:root {
+  --fire: #ff4500;
+  --amber: #ff8c00;
+  --gold: #ffc107;
+  --bg: #080808;
+  --bg2: #101010;
+  --bg3: #161616;
+  --border: #1e1e1e;
+  --border2: #2a2a2a;
+  --text: #f0ede8;
+  --muted: #888;
+  --dim: #444;
+  --font-head: 'Rajdhani', sans-serif;
+  --font-body: 'Lato', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+a { color: var(--fire); text-decoration: none; }
+img { max-width: 100%; display: block; }
+
+/* ============================================================
+   SCROLLBAR
+============================================================ */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--fire); border-radius: 3px; }
+
+/* ============================================================
+   NAV
+============================================================ */
+#nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 999;
+  padding: 0 4vw;
+  height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  background: rgba(8,8,8,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  transition: border-color 0.3s;
+}
+#nav .logo {
+  font-family: var(--font-head);
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 4px;
+  color: var(--fire);
+}
+#nav .logo span { color: var(--text); }
+#nav ul {
+  list-style: none;
+  display: flex; gap: 28px;
+}
+#nav ul li a {
+  font-family: var(--font-head);
+  font-size: 0.85rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: color 0.2s;
+}
+#nav ul li a:hover { color: var(--fire); }
+
+/* ============================================================
+   HERO
+============================================================ */
+#hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: 80px 4vw 60px;
+  overflow: hidden;
+}
+#hero-canvas {
+  position: absolute; top:0; left:0; width:100%; height:100%;
+  pointer-events: none; z-index: 0;
+}
+.hero-inner {
+  position: relative; z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+}
+.hero-text { animation: fadeUp 0.9s ease both; }
+.hero-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--fire);
+  margin-bottom: 16px;
+}
+.hero-title {
+  font-family: var(--font-head);
+  font-size: clamp(3.5rem, 7vw, 6rem);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.hero-title .fire-word {
+  color: var(--fire);
+  display: block;
+}
+.hero-sub {
+  font-family: var(--font-head);
+  font-size: 1.1rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 24px;
+}
+.hero-desc {
+  font-size: 1rem;
+  color: #aaa;
+  max-width: 440px;
+  margin-bottom: 36px;
+  line-height: 1.8;
+}
+.hero-badges {
+  display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 36px;
+}
+.badge {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 1px;
+  padding: 5px 12px;
+  border: 1px solid var(--border2);
+  border-radius: 2px;
+  color: var(--muted);
+  background: var(--bg2);
+}
+.badge.hot {
+  border-color: var(--fire);
+  color: var(--fire);
+  background: rgba(255,69,0,0.08);
+}
+.hero-btns { display: flex; gap: 14px; flex-wrap: wrap; }
+.btn {
+  font-family: var(--font-head);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 12px 28px;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+}
+.btn-fire {
+  background: var(--fire);
+  color: #fff;
+}
+.btn-fire:hover { background: #e03c00; transform: translateY(-2px); }
+.btn-outline {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border2);
+}
+.btn-outline:hover { border-color: var(--fire); color: var(--fire); }
+
+/* Video frame */
+.hero-video-wrap {
+  position: relative;
+  animation: fadeUp 0.9s 0.2s ease both;
+}
+.video-phone-frame {
+  position: relative;
+  width: 280px;
+  margin: 0 auto;
+  background: #111;
+  border-radius: 28px;
+  border: 2px solid var(--border2);
+  padding: 16px 12px;
+  box-shadow: 0 0 60px rgba(255,69,0,0.12), 0 0 120px rgba(255,69,0,0.05);
+}
+.video-phone-notch {
+  width: 60px; height: 8px;
+  background: var(--bg3);
+  border-radius: 4px;
+  margin: 0 auto 12px;
+}
+.video-phone-frame iframe {
+  width: 100%;
+  aspect-ratio: 9/16;
+  border-radius: 16px;
+  border: none;
+  display: block;
+}
+.video-label {
+  text-align: center;
+  margin-top: 14px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--dim);
+  letter-spacing: 2px;
+}
+
+/* Glow decoration */
+.hero-glow {
+  position: absolute;
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(255,69,0,0.12) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  right: 5%;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+}
+
+/* ============================================================
+   STATS BAR
+============================================================ */
+#stats-bar {
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 28px 4vw;
+}
+.stats-inner {
+  max-width: 1200px; margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+}
+.stat-item {
+  text-align: center;
+  padding: 12px 0;
+  border-right: 1px solid var(--border);
+}
+.stat-item:last-child { border-right: none; }
+.stat-num {
+  font-family: var(--font-head);
+  font-size: 2.6rem;
+  font-weight: 700;
+  color: var(--fire);
+  line-height: 1;
+}
+.stat-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+/* ============================================================
+   SECTION COMMONS
+============================================================ */
+section {
+  padding: 90px 4vw;
+}
+.section-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.section-tag {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--fire);
+  margin-bottom: 10px;
+}
+.section-title {
+  font-family: var(--font-head);
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--text);
+  margin-bottom: 16px;
+}
+.section-desc {
+  color: var(--muted);
+  max-width: 620px;
+  margin-bottom: 52px;
+  font-size: 1rem;
+}
+
+/* ============================================================
+   PROBLEM SECTION
+============================================================ */
+#problem { background: var(--bg); }
+.problem-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: start;
+}
+.problem-stat-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.p-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 24px 20px;
+  transition: border-color 0.3s;
+}
+.p-card:hover { border-color: var(--fire); }
+.p-card .num {
+  font-family: var(--font-head);
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: var(--fire);
+}
+.p-card .desc {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.problem-text p {
+  color: #aaa;
+  margin-bottom: 18px;
+  font-size: 1rem;
+}
+.highlight-box {
+  background: rgba(255,69,0,0.06);
+  border-left: 3px solid var(--fire);
+  padding: 16px 20px;
+  border-radius: 0 4px 4px 0;
+  margin-top: 24px;
+  font-style: italic;
+  color: #bbb;
+  font-size: 0.95rem;
+}
+
+/* ============================================================
+   ABOUT / OVERVIEW
+============================================================ */
+#about { background: var(--bg2); }
+.about-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+}
+.about-visual {
+  position: relative;
+}
+.robot-diagram {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 30px;
+  font-family: var(--font-mono);
+}
+.robot-diagram svg {
+  width: 100%;
+  height: auto;
+}
+.feature-list {
+  list-style: none;
+}
+.feature-list li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.feature-list li:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+.feature-icon {
+  width: 36px; height: 36px;
+  background: rgba(255,69,0,0.1);
+  border: 1px solid rgba(255,69,0,0.25);
+  border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.feature-content h4 {
+  font-family: var(--font-head);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--text);
+  margin-bottom: 3px;
+}
+.feature-content p {
+  font-size: 0.875rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* ============================================================
+   STATE MACHINE
+============================================================ */
+#statemachine { background: var(--bg); }
+.states-flow {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  overflow-x: auto;
+  padding: 8px 0 24px;
+  margin-bottom: 40px;
+}
+.state-box {
+  flex-shrink: 0;
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 16px 22px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s;
+  min-width: 140px;
+}
+.state-box.active {
+  border-color: var(--fire);
+  background: rgba(255,69,0,0.08);
+}
+.state-box:hover { border-color: var(--amber); }
+.state-box .s-num {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--dim);
+  letter-spacing: 2px;
+}
+.state-box .s-name {
+  font-family: var(--font-head);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--text);
+  margin-top: 4px;
+}
+.state-arrow {
+  color: var(--fire);
+  font-size: 1.2rem;
+  padding: 0 6px;
+  flex-shrink: 0;
+  user-select: none;
+}
+.state-detail-panel {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 28px 32px;
+  min-height: 160px;
+}
+.state-detail-panel h3 {
+  font-family: var(--font-head);
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--fire);
+  margin-bottom: 10px;
+}
+.state-detail-panel p {
+  color: #aaa;
+  font-size: 0.95rem;
+  margin-bottom: 12px;
+}
+.state-detail-panel ul {
+  list-style: none;
+  display: flex; flex-wrap: wrap; gap: 8px;
+}
+.state-detail-panel ul li {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  padding: 4px 10px;
+  background: rgba(255,69,0,0.08);
+  border: 1px solid rgba(255,69,0,0.2);
+  border-radius: 2px;
+  color: var(--amber);
+}
+
+/* ============================================================
+   HARDWARE
+============================================================ */
+#hardware { background: var(--bg2); }
+.hw-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+.hw-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 22px 18px;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+.hw-card::before {
+  content: '';
+  position: absolute; top:0; left:0; right:0;
+  height: 2px;
+  background: var(--fire);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s;
+}
+.hw-card:hover::before { transform: scaleX(1); }
+.hw-card:hover { border-color: var(--border2); }
+.hw-icon {
+  font-size: 1.6rem;
+  margin-bottom: 12px;
+}
+.hw-card h4 {
+  font-family: var(--font-head);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--text);
+  margin-bottom: 5px;
+}
+.hw-card p {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.hw-card .hw-pin {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--fire);
+  margin-top: 8px;
+  opacity: 0.8;
+}
+.board-title {
+  font-family: var(--font-head);
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin-bottom: 18px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ============================================================
+   ALERT CASCADE
+============================================================ */
+#alerts { background: var(--bg); }
+.cascade-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0;
+  position: relative;
+}
+.cascade-step {
+  position: relative;
+  padding: 28px 20px;
+  border: 1px solid var(--border);
+  border-right: none;
+  background: var(--bg2);
+  transition: background 0.25s;
+}
+.cascade-step:last-child { border-right: 1px solid var(--border); }
+.cascade-step:hover { background: var(--bg3); }
+.cascade-step::after {
+  content: '→';
+  position: absolute;
+  right: -14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--fire);
+  font-size: 1.2rem;
+  z-index: 2;
+  background: var(--bg2);
+  padding: 2px 4px;
+}
+.cascade-step:last-child::after { display: none; }
+.step-num {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--dim);
+  letter-spacing: 2px;
+  margin-bottom: 10px;
+}
+.step-icon { font-size: 1.8rem; margin-bottom: 10px; }
+.step-name {
+  font-family: var(--font-head);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.step-desc {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* ============================================================
+   SOFTWARE STACK
+============================================================ */
+#software { background: var(--bg2); }
+.sw-arch {
+  display: grid;
+  grid-template-columns: 1fr 2px 1fr 2px 1fr;
+  gap: 0;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.sw-col {
+  padding: 30px 24px;
+}
+.sw-divider {
+  background: var(--border2);
+}
+.sw-col-title {
+  font-family: var(--font-head);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--fire);
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.sw-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  background: var(--bg2);
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  transition: border-color 0.2s;
+}
+.sw-item:hover { border-color: var(--border2); }
+.sw-item-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+.sw-item-text h5 {
+  font-family: var(--font-head);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0.5px;
+}
+.sw-item-text p {
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+/* ============================================================
+   TECH STACK SECTION
+============================================================ */
+#techstack { background: var(--bg); }
+.tech-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.tech-pill {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 1px;
+  padding: 8px 18px;
+  border: 1px solid var(--border2);
+  border-radius: 2px;
+  color: var(--text);
+  background: var(--bg2);
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tech-pill:hover {
+  border-color: var(--fire);
+  color: var(--fire);
+  background: rgba(255,69,0,0.05);
+}
+.tech-pill .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--fire);
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   FUTURE SCOPE
+============================================================ */
+#future { background: var(--bg2); }
+.future-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.future-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 24px 20px;
+  transition: all 0.25s;
+}
+.future-card:hover { border-color: var(--fire); transform: translateY(-3px); }
+.future-card .f-tag {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 2px;
+  color: var(--amber);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+}
+.future-card h4 {
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.future-card p {
+  font-size: 0.84rem;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* ============================================================
+   VIDEO SHOWCASE
+============================================================ */
+#showcase {
+  background: var(--bg);
+  padding: 80px 4vw;
+  text-align: center;
+}
+.showcase-inner {
+  max-width: 800px;
+  margin: 0 auto;
+}
+.yt-frame-wrap {
+  position: relative;
+  padding-bottom: 177.78%;  /* 9:16 for shorts */
+  height: 0;
+  max-width: 340px;
+  margin: 0 auto;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border2);
+  box-shadow: 0 0 40px rgba(255,69,0,0.15);
+}
+.yt-frame-wrap iframe {
+  position: absolute;
+  top:0; left:0; width:100%; height:100%;
+  border: none;
+}
+
+/* ============================================================
+   FOOTER
+============================================================ */
+#footer {
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  padding: 48px 4vw;
+}
+.footer-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+.footer-logo {
+  font-family: var(--font-head);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 4px;
+  color: var(--fire);
+}
+.footer-info {
+  text-align: right;
+}
+.footer-info p {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.footer-info .version {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--dim);
+  margin-top: 4px;
+}
+.footer-links {
+  display: flex; gap: 20px;
+}
+.footer-links a {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 1px;
+  color: var(--muted);
+  transition: color 0.2s;
+}
+.footer-links a:hover { color: var(--fire); }
+
+/* ============================================================
+   ANIMATIONS
+============================================================ */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.65s ease, transform 0.65s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ============================================================
+   CODE SNIPPET
+============================================================ */
+.code-block {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 20px 22px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: #ccc;
+  line-height: 1.8;
+  overflow-x: auto;
+  margin-top: 20px;
+}
+.code-block .c-kw { color: #ff6b35; }
+.code-block .c-fn { color: #ffd700; }
+.code-block .c-str { color: #98c379; }
+.code-block .c-cm { color: #555; font-style: italic; }
+.code-block .c-num { color: #d19a66; }
+
+/* ============================================================
+   RESPONSIVE
+============================================================ */
+@media (max-width: 900px) {
+  .hero-inner { grid-template-columns: 1fr; gap: 40px; }
+  .hero-title { font-size: 3.5rem; }
+  .video-phone-frame { max-width: 220px; }
+  .problem-grid, .about-grid { grid-template-columns: 1fr; }
+  .states-flow { gap: 6px; }
+  .sw-arch { grid-template-columns: 1fr; }
+  .sw-divider { height: 1px; width: auto; }
+  .stats-inner { grid-template-columns: repeat(2, 1fr); }
+  .stat-item:nth-child(2) { border-right: none; }
+}
+@media (max-width: 600px) {
+  #nav ul { display: none; }
+  .hero-title { font-size: 2.8rem; }
+  .stats-inner { grid-template-columns: 1fr 1fr; }
+  .cascade-steps { grid-template-columns: 1fr 1fr; }
+  .cascade-step::after { display: none; }
+  .cascade-step { border-right: 1px solid var(--border); }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     NAV
+============================================================ -->
+<nav id="nav">
+  <div class="logo">EXT<span>INGO</span></div>
+  <ul>
+    <li><a href="#about">About</a></li>
+    <li><a href="#statemachine">System</a></li>
+    <li><a href="#hardware">Hardware</a></li>
+    <li><a href="#alerts">Alerts</a></li>
+    <li><a href="#software">Software</a></li>
+    <li><a href="#future">Future</a></li>
+  </ul>
+</nav>
+
+<!-- ============================================================
+     HERO
+============================================================ -->
+<section id="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-glow"></div>
+
+  <div class="hero-inner">
+    <div class="hero-text">
+      <p class="hero-eyebrow">// Autonomous Fire Suppression System — v5.6</p>
+      <h1 class="hero-title">
+        <span class="fire-word">EXTIN</span>GO
+      </h1>
+      <p class="hero-sub">Fight fire. Autonomously.</p>
+      <p class="hero-desc">
+        A fully autonomous two-wheeled robot that detects, navigates to, and suppresses fires —
+        with multi-layer alert escalation, real-time telemetry, and a web-based dispatch command centre.
+        Built from scratch on dual Arduino UNO R4 WiFi boards.
+      </p>
+      <div class="hero-badges">
+        <span class="badge hot">Arduino UNO R4 WiFi</span>
+        <span class="badge hot">Dual-Board Architecture</span>
+        <span class="badge">Python HTTP Server</span>
+        <span class="badge">Telegram + SMS + Voice</span>
+        <span class="badge">OpenCV Verification</span>
+        <span class="badge">Rate-of-Rise Detection</span>
+      </div>
+      <div class="hero-btns">
+        <a href="#about" class="btn btn-fire">Explore Project</a>
+        <a href="#showcase" class="btn btn-outline">Watch Demo ▶</a>
+      </div>
+    </div>
+
+    <div class="hero-video-wrap">
+      <div class="video-phone-frame">
+        <div class="video-phone-notch"></div>
+        <iframe
+          src="https://www.youtube.com/embed/n-ZPTWqy3ck?autoplay=1&mute=1&loop=1&playlist=n-ZPTWqy3ck&controls=0&rel=0"
+          allow="autoplay; encrypted-media"
+          allowfullscreen
+          title="Extingo Demo Video">
+        </iframe>
+      </div>
+      <p class="video-label">// LIVE DEMO — EXTINGO IN ACTION</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     STATS BAR
+============================================================ -->
+<div id="stats-bar">
+  <div class="stats-inner">
+    <div class="stat-item">
+      <div class="stat-num" data-target="2">0</div>
+      <div class="stat-label">Arduino Boards</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" data-target="7">0</div>
+      <div class="stat-label">Sensor Inputs</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" data-target="5">0</div>
+      <div class="stat-label">Alert Channels</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" data-target="5">0</div>
+      <div class="stat-label">Autonomous States</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     THE PROBLEM
+============================================================ -->
+<section id="problem">
+  <div class="section-inner">
+    <p class="section-tag reveal">// why it matters</p>
+    <h2 class="section-title reveal">The Problem</h2>
+    <div class="problem-grid">
+      <div class="problem-text reveal">
+        <p>
+          Fire remains one of the most destructive and fast-moving disasters. In India alone, thousands of 
+          industrial, residential, and educational fires occur annually — many escalating rapidly because 
+          detection-to-response time is too long.
+        </p>
+        <p>
+          Conventional fire suppression relies on human intervention: someone must detect the fire, raise 
+          an alarm, and physically operate extinguishing equipment. In the critical first 2–3 minutes, 
+          this chain is often broken by panic, evacuation, or communication failure.
+        </p>
+        <p>
+          Temperature-sensitive environments like server rooms, chemical labs, and warehouses demand 
+          sub-minute autonomous response — something no human-dependent system can guarantee.
+        </p>
+        <div class="highlight-box">
+          "A fire doubles in size roughly every minute in its early stages. Every second of automation 
+          saved is a second of structural damage prevented."
+        </div>
+      </div>
+      <div class="problem-stat-cards reveal">
+        <div class="p-card">
+          <div class="num">~1M+</div>
+          <div class="desc">Fire incidents reported in India annually (NCRB data)</div>
+        </div>
+        <div class="p-card">
+          <div class="num">&lt;3 min</div>
+          <div class="desc">Critical window before a small fire becomes uncontrollable</div>
+        </div>
+        <div class="p-card">
+          <div class="num">60%</div>
+          <div class="desc">Fires that could be controlled early with faster detection</div>
+        </div>
+        <div class="p-card">
+          <div class="num">0 sec</div>
+          <div class="desc">Extingo's human reaction time dependency</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     ABOUT
+============================================================ -->
+<section id="about">
+  <div class="section-inner">
+    <p class="section-tag reveal">// what is extingo</p>
+    <h2 class="section-title reveal">Meet the Robot</h2>
+    <div class="about-grid">
+      <div class="about-visual reveal">
+        <!-- SVG Robot Architecture Diagram -->
+        <div class="robot-diagram">
+          <svg viewBox="0 0 420 320" xmlns="http://www.w3.org/2000/svg" style="font-family: 'IBM Plex Mono', monospace;">
+            <!-- Robot body -->
+            <rect x="140" y="110" width="140" height="100" rx="6" fill="#161616" stroke="#2a2a2a" stroke-width="1.5"/>
+            <!-- Wheels -->
+            <ellipse cx="155" cy="215" rx="18" ry="10" fill="#222" stroke="#333" stroke-width="1"/>
+            <ellipse cx="265" cy="215" rx="18" ry="10" fill="#222" stroke="#333" stroke-width="1"/>
+            <!-- Turret base -->
+            <rect x="175" y="80" width="70" height="32" rx="4" fill="#1a1a1a" stroke="#ff4500" stroke-width="1.2"/>
+            <!-- Servo pan indicator -->
+            <line x1="210" y1="80" x2="210" y2="68" stroke="#ff4500" stroke-width="2"/>
+            <circle cx="210" cy="64" r="6" fill="#ff4500" opacity="0.4"/>
+            <text x="218" y="58" fill="#ff4500" font-size="7.5" letter-spacing="1">PAN</text>
+            <!-- IR sensor forward -->
+            <rect x="270" y="88" width="28" height="14" rx="2" fill="#1e1e1e" stroke="#ff8c00" stroke-width="1"/>
+            <text x="272" y="98" fill="#ff8c00" font-size="7">IR-1</text>
+            <line x1="298" y1="95" x2="318" y2="95" stroke="#ff8c00" stroke-width="1" stroke-dasharray="3,2"/>
+            <polygon points="318,91 326,95 318,99" fill="#ff8c00"/>
+            <!-- IR sensor down -->
+            <rect x="188" y="210" width="44" height="14" rx="2" fill="#1e1e1e" stroke="#ffc107" stroke-width="1"/>
+            <text x="190" y="220" fill="#ffc107" font-size="7">IR-2 DOWN</text>
+            <line x1="210" y1="224" x2="210" y2="244" stroke="#ffc107" stroke-width="1" stroke-dasharray="3,2"/>
+            <polygon points="206,244 210,252 214,244" fill="#ffc107"/>
+            <!-- PIR sensor -->
+            <circle cx="155" cy="145" r="10" fill="#1e1e1e" stroke="#4caf50" stroke-width="1"/>
+            <text x="148" y="149" fill="#4caf50" font-size="7">PIR</text>
+            <!-- Water pump -->
+            <rect x="142" y="155" width="36" height="20" rx="2" fill="#1e1e1e" stroke="#2196f3" stroke-width="1"/>
+            <text x="144" y="168" fill="#2196f3" font-size="7">PUMP</text>
+            <!-- Motor block -->
+            <rect x="185" y="155" width="50" height="20" rx="2" fill="#1e1e1e" stroke="#9c27b0" stroke-width="1"/>
+            <text x="187" y="168" fill="#9c27b0" font-size="7">L298N</text>
+            <!-- Arduino text -->
+            <text x="162" y="130" fill="#555" font-size="7" letter-spacing="1">UNO R4 WiFi</text>
+            <!-- WiFi waves -->
+            <path d="M300 130 Q300 120 310 120" stroke="#00bcd4" stroke-width="1.5" fill="none"/>
+            <path d="M300 130 Q300 112 316 112" stroke="#00bcd4" stroke-width="1.2" fill="none" opacity="0.7"/>
+            <path d="M300 130 Q300 104 322 104" stroke="#00bcd4" stroke-width="1" fill="none" opacity="0.4"/>
+            <circle cx="300" cy="130" r="2" fill="#00bcd4"/>
+            <!-- Labels below -->
+            <text x="15" y="290" fill="#444" font-size="9" letter-spacing="1">HARDWARE BOARD (v5.5)</text>
+            <text x="240" y="290" fill="#444" font-size="9" letter-spacing="1">COMMS BOARD (v5.6)</text>
+            <line x1="15" y1="294" x2="185" y2="294" stroke="#333" stroke-width="0.5"/>
+            <line x1="240" y1="294" x2="410" y2="294" stroke="#333" stroke-width="0.5"/>
+            <!-- Comms board icon -->
+            <rect x="310" y="140" width="80" height="50" rx="4" fill="#161616" stroke="#00bcd4" stroke-width="1"/>
+            <text x="325" y="162" fill="#00bcd4" font-size="8" letter-spacing="0.5">SIM800L</text>
+            <text x="325" y="178" fill="#00bcd4" font-size="8" letter-spacing="0.5">LM35 Temp</text>
+            <!-- Dotted line between boards -->
+            <line x1="240" y1="160" x2="310" y2="160" stroke="#333" stroke-width="1" stroke-dasharray="4,3"/>
+            <text x="253" y="156" fill="#333" font-size="7">Serial</text>
+          </svg>
+        </div>
+      </div>
+      <div class="reveal">
+        <ul class="feature-list">
+          <li>
+            <div class="feature-icon">🤖</div>
+            <div class="feature-content">
+              <h4>Autonomous Navigation</h4>
+              <p>Pan/tilt scanning head with IR flame sensors determines fire direction, then drives the robot toward it using the L298N dual H-bridge motor controller.</p>
+            </div>
+          </li>
+          <li>
+            <div class="feature-icon">🔥</div>
+            <div class="feature-content">
+              <h4>Dual-Sensor Fire Confirmation</h4>
+              <p>Sensor 1 (forward) detects fire direction during scanning. Sensor 2 (downward) confirms proximity and gates the water pump — preventing premature activation.</p>
+            </div>
+          </li>
+          <li>
+            <div class="feature-icon">👁️</div>
+            <div class="feature-content">
+              <h4>PIR Human Safety Interlock</h4>
+              <p>If a person is detected near the fire (PIR sensor), the pump is held OFF automatically. Protects people from being sprayed while still sounding the alarm.</p>
+            </div>
+          </li>
+          <li>
+            <div class="feature-icon">📡</div>
+            <div class="feature-content">
+              <h4>Real-Time WiFi Telemetry</h4>
+              <p>The COMMS board (v5.6) POSTs sensor data every 5 seconds to a Python HTTP server on the local network, with a live web dashboard and Leaflet.js dispatch map.</p>
+            </div>
+          </li>
+          <li>
+            <div class="feature-icon">🌡️</div>
+            <div class="feature-content">
+              <h4>Rate-of-Rise Early Warning</h4>
+              <p>LM35 temperature sensor monitors °C/s change. If rise exceeds 1.5°C/s, an early alert fires before IR sensors even confirm — catching pre-fire heat buildup.</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     STATE MACHINE
+============================================================ -->
+<section id="statemachine">
+  <div class="section-inner">
+    <p class="section-tag reveal">// how the robot thinks</p>
+    <h2 class="section-title reveal">Autonomous State Machine</h2>
+    <p class="section-desc reveal">
+      Every action the robot takes is governed by a deterministic 5-state machine running on the HW board.
+      Each state transition is triggered by confirmed sensor readings, never by raw noisy inputs.
+    </p>
+
+    <div class="states-flow reveal">
+      <div class="state-box active" data-state="0" onclick="showState(0)">
+        <div class="s-num">STATE_0</div>
+        <div class="s-name">INIT</div>
+      </div>
+      <div class="state-arrow">→</div>
+      <div class="state-box" data-state="1" onclick="showState(1)">
+        <div class="s-num">STATE_1</div>
+        <div class="s-name">SCANNING</div>
+      </div>
+      <div class="state-arrow">→</div>
+      <div class="state-box" data-state="2" onclick="showState(2)">
+        <div class="s-num">STATE_2</div>
+        <div class="s-name">MOVING</div>
+      </div>
+      <div class="state-arrow">→</div>
+      <div class="state-box" data-state="3" onclick="showState(3)">
+        <div class="s-num">STATE_3</div>
+        <div class="s-name">SUPPRESSING</div>
+      </div>
+      <div class="state-arrow">→</div>
+      <div class="state-box" data-state="4" onclick="showState(4)">
+        <div class="s-num">STATE_4</div>
+        <div class="s-name">RESET</div>
+      </div>
+    </div>
+
+    <div class="state-detail-panel reveal" id="state-panel">
+      <!-- Populated by JS -->
+    </div>
+
+    <div style="margin-top:30px;" class="reveal">
+      <div class="code-block">
+<span class="c-cm">// Sensor reads latched ONCE per loop tick [V55-5]</span>
+<span class="c-kw">bool</span> s1Fire  = (digitalRead(<span class="c-num">PIN_IR_SENSOR</span>)      == <span class="c-num">LOW</span>);
+<span class="c-kw">bool</span> s2Fire  = (digitalRead(<span class="c-num">PIN_IR_SENSOR_DOWN</span>) == <span class="c-num">LOW</span>);
+<span class="c-kw">bool</span> pirSeen = (digitalRead(<span class="c-num">PIN_PIR_SENSOR</span>)     == <span class="c-num">HIGH</span>);
+
+<span class="c-cm">// PIR safety interlock — pump held OFF if human nearby</span>
+<span class="c-kw">if</span> (s2Fire) {
+  <span class="c-kw">if</span> (pirSeen) { digitalWrite(<span class="c-num">PIN_PUMP_RELAY</span>, <span class="c-num">LOW</span>);  }  <span class="c-cm">// person nearby!</span>
+  <span class="c-kw">else</span>        { digitalWrite(<span class="c-num">PIN_PUMP_RELAY</span>, <span class="c-num">HIGH</span>); }  <span class="c-cm">// suppress!</span>
+}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     HARDWARE
+============================================================ -->
+<section id="hardware">
+  <div class="section-inner">
+    <p class="section-tag reveal">// bill of materials</p>
+    <h2 class="section-title reveal">Hardware Architecture</h2>
+    <p class="section-desc reveal">
+      Two independent Arduino UNO R4 WiFi boards — one dedicated to physical control,
+      one to communications — communicate over shared sensor lines.
+    </p>
+
+    <div class="board-title reveal">⚙ HW Board — Physical Control (v5.5)</div>
+    <div class="hw-grid" style="margin-bottom: 40px;">
+      <div class="hw-card reveal">
+        <div class="hw-icon">🔴</div>
+        <h4>IR Flame Sensor 1</h4>
+        <p>Forward-facing, mounted on pan servo. Scans 4 directions for fire source.</p>
+        <div class="hw-pin">PIN 2 — Active-LOW</div>
+      </div>
+      <div class="hw-card reveal">
+        <div class="hw-icon">🟡</div>
+        <h4>IR Flame Sensor 2</h4>
+        <p>Downward-facing proximity sensor. Confirms fire directly below robot — gates pump.</p>
+        <div class="hw-pin">PIN A0 — Active-LOW</div>
+      </div>
+      <div class="hw-card reveal">
+        <div class="hw-icon">🟢</div>
+        <h4>PIR Motion Sensor</h4>
+        <p>Human presence detection. Holds pump OFF if person detected in vicinity.</p>
+        <div class="hw-pin">PIN 4 — Active-HIGH</div>
+      </div>
+      <div class="hw-card reveal">
+        <div class="hw-icon">🔊</div>
+        <h4>Buzzer</h4>
+        <p>Audible alarm activated as soon as any IR sensor fires. Immediate local alert.</p>
+        <div class="hw-pin">PIN 7</div>
+      </div>
+      <div class="hw-card reveal">
+        <div class="hw-icon">💧</div>
+        <h4>Water Pump Relay</h4>
+        <p>Controlled via relay. Active only when Sensor 2 confirms proximity AND no human present.</p>
+        <div class="hw-pin">PIN 8 — Active-HIGH</div>
+      </div>
+      <div class="hw-card reveal">
+        <div class="hw-icon">🎯</div>
+        <h4>SG90 Servo × 2</h4>
+        <p>Pan servo sweeps left/right. Tilt servo sweeps up/down. Form 4-step scan table.</p>
+        <div class="hw-pin">PIN 9 (Pan), PIN 10 (Tilt)</div>
+      </div>
+      <div class="hw-card reveal">
+        <div class="hw-icon">⚡</div>
+        <h4>L298N Motor Driver</h4>
+        <p>Dual H-bridge drives X and Y axis wheels. PWM speed control at 140 constant speed.</p>
+        <div class="hw-pin">PIN 11,12,13,3,5,6</div>
+      </div>
+    </div>
+
+    <div class="board-title reveal">📡 COMMS Board — Network Intelligence (v5.6)</div>
+    <div class="hw-grid">
+      <div class="hw-card reveal">
+        <div class="hw-icon">📶</div>
+        <h4>WiFiS3 (Built-in)</h4>
+        <p>Arduino UNO R4 WiFi's onboard WiFi. Connects to LAN, POSTs telemetry every 5 seconds.</p>
+        <div class="hw-pin">Built-in — HTTP/1.1</div>
+      </div>
+      <div class="hw-card reveal">
+        <div class="hw-icon">📱</div>
+        <h4>SIM800L GSM Module</h4>
+        <p>AT-command driven via Serial1. Sends SMS fire alerts with 30-second cooldown.</p>
+        <div class="hw-pin">Serial1 (9600 baud)</div>
+      </div>
+      <div class="hw-card reveal">
+        <div class="hw-icon">🌡️</div>
+        <h4>LM35 Temperature</h4>
+        <p>Analog temp sensor. 10mV/°C. Feeds rate-of-rise algorithm for early fire prediction.</p>
+        <div class="hw-pin">PIN A1 — 10-bit ADC</div>
+      </div>
+      <div class="hw-card reveal">
+        <div class="hw-icon">🔦</div>
+        <h4>IR Sensor (Mirror)</h4>
+        <p>Mirrors HW board sensor 1 & 2 for independent COMMS-side fire confirmation.</p>
+        <div class="hw-pin">PIN 4, A0</div>
+      </div>
+      <div class="hw-card reveal">
+        <div class="hw-icon">👣</div>
+        <h4>PIR (Mirror)</h4>
+        <p>Mirrors HW board PIR — COMMS board can report human-present status in telemetry.</p>
+        <div class="hw-pin">PIN 5</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     ALERT CASCADE
+============================================================ -->
+<section id="alerts">
+  <div class="section-inner">
+    <p class="section-tag reveal">// multi-layer notification</p>
+    <h2 class="section-title reveal">5-Layer Alert Cascade</h2>
+    <p class="section-desc reveal">
+      When fire is confirmed, Extingo triggers an escalating chain of notifications — 
+      ensuring someone is always reached regardless of connectivity.
+    </p>
+    <div class="cascade-steps reveal">
+      <div class="cascade-step">
+        <div class="step-num">01</div>
+        <div class="step-icon">🔊</div>
+        <div class="step-name">Local Buzzer</div>
+        <div class="step-desc">Instant audible alarm on HW board. No network needed. ~0ms response.</div>
+      </div>
+      <div class="cascade-step">
+        <div class="step-num">02</div>
+        <div class="step-icon">🖥️</div>
+        <div class="step-name">HTTP POST</div>
+        <div class="step-desc">COMMS board POSTs fire_detected event to Python server via WiFi LAN.</div>
+      </div>
+      <div class="cascade-step">
+        <div class="step-num">03</div>
+        <div class="step-icon">📱</div>
+        <div class="step-name">SMS (SIM800L)</div>
+        <div class="step-desc">GSM SMS sent to +91 alert number. Works even without internet — cellular only.</div>
+      </div>
+      <div class="cascade-step">
+        <div class="step-num">04</div>
+        <div class="step-icon">📸</div>
+        <div class="step-name">Telegram + Photo</div>
+        <div class="step-desc">Server captures webcam frame (OpenCV), sends photo + sensor data to Telegram bot.</div>
+      </div>
+      <div class="cascade-step">
+        <div class="step-num">05</div>
+        <div class="step-icon">📞</div>
+        <div class="step-name">CallMeBot Voice</div>
+        <div class="step-desc">Automated Telegram voice call via CallMeBot API — speaks the alert message aloud.</div>
+      </div>
+    </div>
+
+    <div style="margin-top: 30px;" class="reveal">
+      <div class="code-block">
+<span class="c-cm"># Rate-of-Rise early alert — fires BEFORE IR confirms!</span>
+<span class="c-kw">if</span> ratePerSec > <span class="c-num">RATE_OF_RISE_THRESHOLD</span> <span class="c-kw">and not</span> fireConfirmed:
+    <span class="c-fn">sendFireAlert</span>(<span class="c-str">"rate_of_rise_alert"</span>)   <span class="c-cm"># early warning</span>
+
+<span class="c-cm"># Telegram photo with webcam frame capture</span>
+<span class="c-kw">def</span> <span class="c-fn">_fire_event_thread</span>(telemetry_snapshot):
+    capture_ok = <span class="c-fn">capture_verification_frame</span>()  <span class="c-cm"># OpenCV → extingo_alert.jpg</span>
+    <span class="c-kw">if</span> capture_ok:
+        <span class="c-fn">send_telegram_photo</span>(caption)
+    <span class="c-fn">send_callmebot_voice_call</span>(<span class="c-str">"Fire Alert! Extingo activated."</span>)
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     SOFTWARE
+============================================================ -->
+<section id="software">
+  <div class="section-inner">
+    <p class="section-tag reveal">// system software</p>
+    <h2 class="section-title reveal">Software Architecture</h2>
+    <p class="section-desc reveal">
+      Three layers of software working together: firmware on the Arduino boards,
+      a Python HTTP backend on the laptop, and browser-based dashboards.
+    </p>
+    <div class="sw-arch reveal">
+      <div class="sw-col">
+        <div class="sw-col-title">Arduino Firmware</div>
+        <div class="sw-item">
+          <div class="sw-item-icon">⚙️</div>
+          <div class="sw-item-text">
+            <h5>State Machine (HW v5.5)</h5>
+            <p>5-state autonomous FSM. Runs on bare metal, no RTOS. ~50ms tick rate.</p>
+          </div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-item-icon">📡</div>
+          <div class="sw-item-text">
+            <h5>WiFi Comms (COMMS v5.6)</h5>
+            <p>WiFiS3 library. Non-blocking HTTP POST/GET. Telemetry every 5s, command poll every 2s.</p>
+          </div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-item-icon">📈</div>
+          <div class="sw-item-text">
+            <h5>Rate-of-Rise Algorithm</h5>
+            <p>Computes dT/dt from LM35 readings. Early alert at &gt;1.5°C/s rise rate.</p>
+          </div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-item-icon">📲</div>
+          <div class="sw-item-text">
+            <h5>SIM800L GSM Driver</h5>
+            <p>AT command handler with non-blocking response parsing and 30s SMS cooldown.</p>
+          </div>
+        </div>
+      </div>
+      <div class="sw-divider"></div>
+      <div class="sw-col">
+        <div class="sw-col-title">Python Backend (server.py)</div>
+        <div class="sw-item">
+          <div class="sw-item-icon">🐍</div>
+          <div class="sw-item-text">
+            <h5>HTTP Server (port 5000)</h5>
+            <p>Pure stdlib http.server. Handles /api/telemetry, /api/alert, /api/command, static files.</p>
+          </div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-item-icon">📷</div>
+          <div class="sw-item-text">
+            <h5>OpenCV Verification</h5>
+            <p>Captures webcam frame on fire event. 5 warm-up frames for auto-exposure, saves JPEG.</p>
+          </div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-item-icon">🤖</div>
+          <div class="sw-item-text">
+            <h5>Telegram Bot + Webhook</h5>
+            <p>Registers ngrok webhook. /status and /start commands. Sends alert photos with captions.</p>
+          </div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-item-icon">🔒</div>
+          <div class="sw-item-text">
+            <h5>Thread-Safe Command Queue</h5>
+            <p>threading.Lock() prevents race between GET and POST on /api/command. Single-shot execution.</p>
+          </div>
+        </div>
+      </div>
+      <div class="sw-divider"></div>
+      <div class="sw-col">
+        <div class="sw-col-title">Web Dashboards</div>
+        <div class="sw-item">
+          <div class="sw-item-icon">🖥️</div>
+          <div class="sw-item-text">
+            <h5>Live Dashboard (index.html)</h5>
+            <p>Real-time sensor display. Remote spray_on, spray_off, mcb_toggle commands.</p>
+          </div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-item-icon">🗺️</div>
+          <div class="sw-item-text">
+            <h5>Dispatch Map (dispatch.html)</h5>
+            <p>Leaflet.js map showing robot location. 🔥 marker appears on EMERGENCY status. 3s polling.</p>
+          </div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-item-icon">📊</div>
+          <div class="sw-item-text">
+            <h5>Status Polling</h5>
+            <p>Dashboards poll /api/data every 3 seconds. EMERGENCY state triggers fly-to animation on map.</p>
+          </div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-item-icon">🌐</div>
+          <div class="sw-item-text">
+            <h5>ngrok Tunnel</h5>
+            <p>Exposes localhost to internet for Telegram webhook and remote access from outside LAN.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     TECH STACK
+============================================================ -->
+<section id="techstack">
+  <div class="section-inner">
+    <p class="section-tag reveal">// technologies used</p>
+    <h2 class="section-title reveal">Tech Stack</h2>
+    <div class="tech-grid reveal">
+      <span class="tech-pill"><span class="dot"></span>Arduino UNO R4 WiFi</span>
+      <span class="tech-pill"><span class="dot"></span>C++ / Arduino SDK</span>
+      <span class="tech-pill"><span class="dot"></span>WiFiS3 Library</span>
+      <span class="tech-pill"><span class="dot"></span>Servo.h</span>
+      <span class="tech-pill"><span class="dot"></span>Python 3</span>
+      <span class="tech-pill"><span class="dot"></span>http.server (stdlib)</span>
+      <span class="tech-pill"><span class="dot"></span>OpenCV (cv2)</span>
+      <span class="tech-pill"><span class="dot"></span>Telegram Bot API</span>
+      <span class="tech-pill"><span class="dot"></span>CallMeBot API</span>
+      <span class="tech-pill"><span class="dot"></span>SIM800L AT Commands</span>
+      <span class="tech-pill"><span class="dot"></span>Leaflet.js</span>
+      <span class="tech-pill"><span class="dot"></span>OpenStreetMap</span>
+      <span class="tech-pill"><span class="dot"></span>HTML5 / CSS3 / Vanilla JS</span>
+      <span class="tech-pill"><span class="dot"></span>ngrok Tunnel</span>
+      <span class="tech-pill"><span class="dot"></span>L298N H-Bridge</span>
+      <span class="tech-pill"><span class="dot"></span>SG90 Servo Motors</span>
+      <span class="tech-pill"><span class="dot"></span>LM35 Temperature Sensor</span>
+      <span class="tech-pill"><span class="dot"></span>IR Flame Sensors</span>
+      <span class="tech-pill"><span class="dot"></span>PIR Motion Sensor</span>
+      <span class="tech-pill"><span class="dot"></span>threading (Python)</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     VIDEO SHOWCASE
+============================================================ -->
+<section id="showcase">
+  <div class="showcase-inner">
+    <p class="section-tag reveal" style="text-align:center">// see it in action</p>
+    <h2 class="section-title reveal" style="text-align:center">Live Demo</h2>
+    <p style="color:var(--muted); text-align:center; max-width:500px; margin: 0 auto 40px;" class="reveal">
+      Watch Extingo autonomously scan, detect, navigate to, and suppress a real fire in this demo short.
+    </p>
+    <div class="yt-frame-wrap reveal">
+      <iframe
+        src="https://www.youtube.com/embed/n-ZPTWqy3ck?rel=0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen
+        title="Extingo Live Demo">
+      </iframe>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     FUTURE SCOPE
+============================================================ -->
+<section id="future">
+  <div class="section-inner">
+    <p class="section-tag reveal">// roadmap</p>
+    <h2 class="section-title reveal">Future Scope</h2>
+    <p class="section-desc reveal">
+      Extingo v5.6 is a working prototype. Here is the planned evolution for production-grade deployment.
+    </p>
+    <div class="future-grid">
+      <div class="future-card reveal">
+        <div class="f-tag">Vision</div>
+        <h4>Computer Vision Fire Detection</h4>
+        <p>Replace IR sensors with a Pi Camera + TensorFlow Lite model for pixel-accurate flame detection and size estimation, reducing false positives in environments with bright lights.</p>
+      </div>
+      <div class="future-card reveal">
+        <div class="f-tag">Navigation</div>
+        <h4>SLAM-Based Mapping</h4>
+        <p>Integrate LIDAR + SLAM (Simultaneous Localisation and Mapping) to build a room map, enabling the robot to plan optimal suppression paths and return to base autonomously.</p>
+      </div>
+      <div class="future-card reveal">
+        <div class="f-tag">Network</div>
+        <h4>MQTT + Cloud Dashboard</h4>
+        <p>Replace HTTP polling with MQTT pub/sub for sub-100ms event propagation. Push telemetry to AWS IoT Core for persistent logging, analytics, and global remote access.</p>
+      </div>
+      <div class="future-card reveal">
+        <div class="f-tag">Safety</div>
+        <h4>MQ-2 Smoke Sensor</h4>
+        <p>Add MQ-2 gas/smoke sensor to the COMMS board. Server already has smoke data fields reserved. Enables smouldering fire detection before visible flame appears.</p>
+      </div>
+      <div class="future-card reveal">
+        <div class="f-tag">Suppression</div>
+        <h4>Dry Powder Agent</h4>
+        <p>Replace water pump with CO₂ or dry powder suppression for electrical and chemical fires. IoT-controlled MCB relay to isolate mains power before suppressing.</p>
+      </div>
+      <div class="future-card reveal">
+        <div class="f-tag">Fleet</div>
+        <h4>Multi-Robot Coordination</h4>
+        <p>Deploy a swarm of Extingo units in large facilities. Central server assigns zones, coordinates approach vectors, and prevents simultaneous pump activation overloading power.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     FOOTER
+============================================================ -->
+<footer id="footer">
+  <div class="footer-inner">
+    <div>
+      <div class="footer-logo">EXTINGO</div>
+      <p style="font-size:0.8rem; color:var(--muted); margin-top:6px; font-family:var(--font-mono);">
+        Autonomous Fire Suppression Robot
+      </p>
+    </div>
+    <div class="footer-links">
+      <a href="#about">About</a>
+      <a href="#statemachine">State Machine</a>
+      <a href="#hardware">Hardware</a>
+      <a href="#alerts">Alerts</a>
+      <a href="#software">Software</a>
+      <a href="#showcase">Demo</a>
+    </div>
+    <div class="footer-info">
+      <p>Built for IIT Kanpur Innovation Camp 2025</p>
+      <p>Project Extingo — JNV Innovation Initiative</p>
+      <p class="version">Firmware v5.6 · Server v5.6 · Website v1.0</p>
+    </div>
+  </div>
+</footer>
+
+<!-- ============================================================
+     SCRIPTS
+============================================================ -->
+<script>
+/* ── FIRE PARTICLE CANVAS ───────────────────────────── */
+const canvas = document.getElementById('hero-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resize() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+class Particle {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random() * canvas.width;
+    this.y = canvas.height + 20;
+    this.vx = (Math.random() - 0.5) * 0.8;
+    this.vy = -(Math.random() * 1.5 + 0.6);
+    this.life = 0;
+    this.maxLife = Math.random() * 120 + 60;
+    this.size = Math.random() * 3 + 1;
+    this.hue = Math.random() * 30 + 5; // 5-35 = red/orange
+  }
+  update() {
+    this.x  += this.vx;
+    this.y  += this.vy;
+    this.vy -= 0.008;
+    this.vx += (Math.random() - 0.5) * 0.05;
+    this.life++;
+    if (this.life > this.maxLife) this.reset();
+  }
+  draw() {
+    const alpha = (1 - this.life / this.maxLife) * 0.35;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = `hsl(${this.hue}, 100%, 55%)`;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+for (let i = 0; i < 80; i++) {
+  const p = new Particle();
+  p.life = Math.floor(Math.random() * p.maxLife);
+  particles.push(p);
+}
+
+function animateParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => { p.update(); p.draw(); });
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(animateParticles);
+}
+animateParticles();
+
+/* ── ANIMATED COUNTERS ──────────────────────────────── */
+function animateCounter(el, target) {
+  let start = 0;
+  const step = Math.ceil(target / 20);
+  const timer = setInterval(() => {
+    start += step;
+    if (start >= target) { el.textContent = target; clearInterval(timer); }
+    else el.textContent = start;
+  }, 60);
+}
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting && e.target.dataset.target) {
+      animateCounter(e.target, parseInt(e.target.dataset.target));
+      observer.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.5 });
+
+document.querySelectorAll('[data-target]').forEach(el => observer.observe(el));
+
+/* ── SCROLL REVEAL ──────────────────────────────────── */
+const revealObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+      revealObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+document.querySelectorAll('.reveal').forEach((el, i) => {
+  el.style.transitionDelay = `${(i % 5) * 0.07}s`;
+  revealObs.observe(el);
+});
+
+/* ── STATE MACHINE PANEL ────────────────────────────── */
+const states = [
+  {
+    name: 'INIT',
+    desc: 'Boot sequence. Servos attach and home to 90° neutral. All hardware initialised. Transitions immediately to SCANNING.',
+    actions: ['Servo attach', 'Servo home (90°)', 'Motor stop', 'Sensor pin init', '→ STATE_SCANNING']
+  },
+  {
+    name: 'SCANNING',
+    desc: 'The robot sweeps the pan/tilt servo through 4 positions (right, left, tilt-up, tilt-down), dwelling 1000ms at each. If IR-1 fires 5 consecutive times at a position, fire direction is confirmed.',
+    actions: ['Pan right 90→180°', 'Pan left 90→0°', 'Tilt up 90→0°', 'Tilt down 0→180°', '5× IR debounce', '→ MOVING on confirm']
+  },
+  {
+    name: 'MOVING TO FIRE',
+    desc: 'Drives toward confirmed fire direction at constant PWM speed 140. Monitors Sensor 2 (downward) for proximity confirmation. 8-second safety timeout prevents indefinite travel.',
+    actions: ['Drive by fire dir', 'PWM speed 140', 'Sensor 2 check', '5× proximity debounce', '8s timeout safety', '→ SUPPRESSING']
+  },
+  {
+    name: 'SUPPRESSING',
+    desc: 'Robot has reached the fire. Water pump activates via relay, gated by Sensor 2 and PIR. If a person is detected nearby, pump is held OFF. Exits when Sensor 2 clears.',
+    actions: ['Pump ON (if S2 + no PIR)', 'Pump OFF if PIR seen', 'Monitor S2 clear', 'Log suppression', '→ RESET when S2 clear']
+  },
+  {
+    name: 'RESET',
+    desc: 'Pump OFF, motors stop. Waits for both sensors to clear simultaneously. If Sensor 1 re-fires, goes back to SCANNING. If Sensor 2 re-fires, jumps to SUPPRESSING. Full recovery cycle.',
+    actions: ['Pump OFF', 'Motors stop', 'Wait both clear', 'S1 re-fire → SCAN', 'S2 re-fire → SUPP', '→ SCANNING when clear']
+  }
+];
+
+function showState(idx) {
+  document.querySelectorAll('.state-box').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.state-box')[idx].classList.add('active');
+  const s = states[idx];
+  document.getElementById('state-panel').innerHTML = `
+    <h3>STATE_${idx}: ${s.name}</h3>
+    <p>${s.desc}</p>
+    <ul>${s.actions.map(a => `<li>${a}</li>`).join('')}</ul>
+  `;
+}
+showState(0);
+
+/* ── ACTIVE NAV HIGHLIGHT ───────────────────────────── */
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('#nav ul li a');
+
+const sectionObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => {
+        a.style.color = a.getAttribute('href') === '#' + e.target.id ? 'var(--fire)' : '';
+      });
+    }
+  });
+}, { threshold: 0.4 });
+
+sections.forEach(s => sectionObs.observe(s));
+</script>
+</body>
+</html>
